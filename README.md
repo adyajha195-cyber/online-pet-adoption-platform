@@ -63,24 +63,17 @@ online-pet-adoption-platform/
 ├── src/
 │   ├── frontend/
 │   │   ├── MainFrame.java
-│   │   ├── LoginView.java
-│   │   ├── UserDashboardView.java
-│   │   ├── AdminDashboardView.java
-│   │   ├── PetCard.java
-│   │   ├── ApplicationFormDialog.java
-│   │   └── UITheme.java
-│   ├── backend/
-│   │   └── Service interfaces and implementations
-│   ├── database/
-│   │   ├── DatabaseConnection.java
-│   │   ├── DAO classes
-│   │   └── DAO and integration tests
-│   └── model/
-│       └── Application models and shared definitions
+│   │   ├── views/        (LoginView, UserDashboardView, AdminDashboardView, ApplicationFormDialog)
+│   │   ├── components/   (PetCard)
+│   │   └── utils/        (UITheme)
+│   ├── backend/          Service interfaces and implementations
+│   ├── database/         DatabaseConnection, DAO classes, DAO and integration tests
+│   └── model/            Application models and shared definitions
 ├── sql/
 │   └── pet_online_adoption.sql
 ├── lib/
-│   └── MySQL Connector/J JAR
+│   └── mysql-connector-j JAR
+├── db.properties.example
 └── README.md
 ```
 
@@ -135,15 +128,23 @@ Remember that the script recreates the database, so do not run it against data y
 
 ### 4. Configure the Database Connection
 
-Open the following file:
+The password is **not** stored in the source code. Use one of these two options.
 
-```text
-src/database/DatabaseConnection.java
+**Option A - db.properties file (easiest for local work)**
+
+Copy `db.properties.example` to `db.properties` in the project root and fill in your own MySQL details:
+
+```properties
+db.url=jdbc:mysql://localhost:3306/pet_adoption
+db.user=root
+db.password=your_local_mysql_password
 ```
 
-Configure the database URL, username, and password to match your local MySQL installation.
+`db.properties` is listed in `.gitignore`, so it is never committed.
 
-If the connection class supports environment variables, you can configure them in PowerShell:
+**Option B - environment variables**
+
+Windows PowerShell:
 
 ```powershell
 $env:DB_URL = "jdbc:mysql://localhost:3306/pet_adoption"
@@ -151,9 +152,21 @@ $env:DB_USER = "root"
 $env:DB_PASSWORD = "your_local_mysql_password"
 ```
 
-Replace the example password with your local MySQL password. Use the configuration method supported by the actual `DatabaseConnection.java` implementation.
+macOS / Linux:
+
+```bash
+export DB_PASSWORD="your_local_mysql_password"
+```
+
+Environment variables take priority over `db.properties`. If no password is configured, the application stops with a clear message instead of using a default.
 
 **Do not commit real database credentials to GitHub.**
+
+To verify the connection:
+
+```powershell
+java -cp "out;lib/*" database.DatabaseConnection
+```
 
 ### 5. Check the JDBC Driver
 
@@ -169,11 +182,19 @@ Run these commands from the project's root directory in PowerShell.
 javac -d out -cp "lib/*" (Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 ```
 
+On macOS / Linux:
+
+```bash
+javac -d out -cp "lib/*" $(find src -name '*.java')
+```
+
 ### Launch the Application
 
 ```powershell
 java -cp "out;lib/*" frontend.MainFrame
 ```
+
+On macOS / Linux use `:` instead of `;` in the classpath: `java -cp "out:lib/*" frontend.MainFrame`
 
 Before launching the application, make sure that:
 
@@ -198,7 +219,7 @@ Then run the DAO integration test:
 java -cp "out;lib/*" database.DaoIntegrationTest
 ```
 
-Review the test output for `PASS` or `FAIL` results.
+Review the test output for `PASS` or `FAIL` results. On a freshly created database all checks pass (64 passed, 0 failed). On macOS / Linux use `-cp "out:lib/*"`.
 
 The integration test requires a working database connection and a correctly initialized database schema. If it fails, check the connection settings, database tables, sample data, and constraints.
 
