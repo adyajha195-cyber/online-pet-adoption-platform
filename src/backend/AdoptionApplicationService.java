@@ -1,25 +1,44 @@
 package backend;
 
+import java.sql.SQLException;
+import java.util.List;
+import model.AdoptionApplication;
+
 public interface AdoptionApplicationService {
 
-    /** Same as submitApplication(adopterId, petId, "") - kept so existing calls still compile. */
-    boolean submitApplication(int adopterId, int petId);
+    // Submit a new adoption application with no details text
+    // (returns false if the pet is not available or already applied for)
+    boolean submitApplication(int adopterId, int petId)
+            throws SQLException;
 
-    /**
-     * Submits an application.
-     * @return true if submitted; false if not allowed (pet not approved/available, or
-     *         this adopter already applied for this pet)
-     * @throws ServiceException if the database fails (e.g. adopterId doesn't exist, DB down)
-     */
-    boolean submitApplication(int adopterId, int petId, String applicationDetails);
+    // Submit a new adoption application with the adopter's reason
+    boolean submitApplication(
+            int adopterId,
+            int petId,
+            String details
+    ) throws SQLException;
 
-    /**
-     * @param status Pending, Approved or Rejected
-     * @return true if updated; false if the application doesn't exist or status is invalid
-     * @throws ServiceException if the database fails
-     */
-    boolean updateApplicationStatus(int applicationId, String status);
+    // Retrieve all adoption applications
+    List<AdoptionApplication> getAllApplications()
+            throws SQLException;
 
-    /** @return the status, or null if the application doesn't exist */
-    String getApplicationStatus(int applicationId);
+    // Retrieve an application by its ID
+    AdoptionApplication getApplicationById(int applicationId)
+            throws SQLException;
+
+    // Retrieve applications submitted by an adopter
+    List<AdoptionApplication> getApplicationsByAdopter(int adopterId)
+            throws SQLException;
+
+    // Retrieve applications associated with a shelter
+    List<AdoptionApplication> getApplicationsByShelter(int shelterUserId)
+            throws SQLException;
+
+    // Retrieve the status of an application
+    String getApplicationStatus(int applicationId)
+            throws SQLException;
+
+    // Update an application's status
+    boolean updateApplicationStatus(int applicationId, String status)
+            throws SQLException;
 }
