@@ -1,159 +1,262 @@
 # Online Pet Adoption Platform
 
-## About the Project
+A Java Swing desktop application that helps manage the pet adoption process using Java, JDBC, and MySQL.
 
-The Online Pet Adoption Platform is a Java project that aims to make the pet adoption process easier for shelters and people looking to adopt pets.
+## Table of Contents
 
-Shelters can add pets and manage adoption applications, while adopters can browse available pets, apply for adoption, and keep track of their applications. An admin is responsible for managing users, pet listings, system settings, and basic platform information.
+- [Overview](#overview)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Database](#database)
+- [Setup and Installation](#setup-and-installation)
+- [Compile and Run](#compile-and-run)
+- [Running Tests](#running-tests)
+- [Business Rules](#business-rules)
+- [Security Notes](#security-notes)
+- [Team Contributions](#team-contributions)
 
-The project is being developed as a team project for our 3rd semester.
+## Overview
 
-## Main Features
+The Online Pet Adoption Platform is a team project developed using Java Swing for the graphical user interface and MySQL for database storage.
 
-### Admin
-- Manage users and their roles
-- Approve or reject pet listings
-- Manage system settings
-- View basic platform statistics
+The application follows a layered structure that separates the frontend, backend services, database access objects (DAOs), and data models. JDBC is used to connect the Java application to the MySQL database.
 
-### Shelter
-- Add and manage pet listings
-- View and manage adoption applications
-- Communicate with adopters
-- View adoption statistics
+## Features
 
 ### Adopter
-- Browse available pets
-- Search for pets by type, breed, and location
-- Submit adoption applications
-- Track application status
-- Manage profile information
-- View adoption history
 
-## Technologies Used
+- Browse available pets.
+- View pet information.
+- Submit adoption applications.
+- Check application status where supported by the current implementation.
 
-- Java
-- Java Swing
-- MySQL
-- JDBC
-- Git and GitHub
+### Shelter
 
-## Database
+- Manage pet listings where implemented.
+- Review adoption applications where implemented.
+- Communicate with adopters where messaging features are available.
 
-We are using MySQL for storing the project data.
+### Administrator
 
-The database is called:
+- Access the administration dashboard.
+- Manage platform information supported by the current implementation.
+- Access administrative settings and analytics where implemented.
 
-`pet_adoption`
+> **Note:** The features above describe the project scope. Their availability depends on the current implementation and integration status.
 
-The current database contains these tables:
+## Technology Stack
 
-- `Users` - stores admin, shelter, and adopter information
-- `Pets` - stores pet details and listing information
-- `AdoptionApplications` - stores adoption applications
-- `Messages` - stores messages between shelters and adopters
-- `Settings` - stores system settings
-
-The SQL script used to create and populate the database is available here:
-
-`sql/pet_online_adoption.sql`
-
-## How to Set Up the Database
-
-1. Install MySQL Server and MySQL Workbench.
-2. Clone this repository.
-3. Open MySQL Workbench.
-4. Tell the app your MySQL password. Either set the `DB_PASSWORD` environment variable (recommended, so you never commit your password), or replace the placeholder "Your_Password" in `DatabaseConnection.java`. `DB_USER` and `DB_URL` can be overridden the same way.
-5. Open the `sql/pet_online_adoption.sql` file from this project.
-6. Run the SQL script.
-7. This will create the `pet_adoption` database, its tables, and sample data.
-
-> The script drops and recreates `pet_adoption`, so running it again resets the database to the sample data.
-
-## Running the Project
-
-The Java application will connect to the MySQL database using JDBC.
-
-Before running the application, make sure:
-
-- MySQL Server is running.
-- The `pet_adoption` database has been created.
-- The MySQL username and password are correctly configured in the Java database connection code.
-- The MySQL JDBC Connector is added to the project.
-
-## Database rules (enforced by the database and the DAOs)
-
-- Roles: `Admin`, `Shelter`, `Adopter`
-- Listing status: `Pending`, `Approved`, `Rejected` - new pets start as `Pending`
-- Pet status: `Available`, `Adopted`
-- Application status: `Pending`, `Approved`, `Rejected`
-- Message delivery status: `Sent`, `Delivered`, `Read`
-- An adopter can only apply for a pet that is `Approved` and `Available`, and only once per pet
-- These strings live in `model.Status` - use the constants instead of typing the text
-
-DAO methods return data (objects, lists, ids, booleans) and throw `SQLException` on database errors. Invalid status/role strings throw `IllegalArgumentException`.
-
-## Running the Tests
-
-1. Run `sql/pet_online_adoption.sql` to get a fresh database.
-2. From the project folder (use `;` instead of `:` on Windows):
-
-```text
-javac -cp lib/mysql-connector-j-26.7.0.jar -d out src/model/*.java src/database/*.java src/backend/*.java
-java -cp out:lib/mysql-connector-j-26.7.0.jar database.DaoIntegrationTest
-```
-
-It prints PASS/FAIL for each check and cleans up after itself.
+| Technology | Purpose |
+|---|---|
+| Java (JDK 17+) | Application development |
+| Java Swing | Graphical user interface |
+| JDBC | Database connectivity |
+| MySQL | Database management |
+| MySQL Connector/J | JDBC driver |
+| Git and GitHub | Version control and collaboration |
 
 ## Project Structure
 
 ```text
 online-pet-adoption-platform/
-│
 ├── src/
-│   ├── model/
-│   ├── backend/
-│   ├── database/
-│   └── gui/
-│
+│   ├── frontend/
+│   │   ├── MainFrame.java
+│   │   ├── views/        (LoginView, UserDashboardView, AdminDashboardView, ApplicationFormDialog)
+│   │   ├── components/   (PetCard)
+│   │   └── utils/        (UITheme)
+│   ├── backend/          Service interfaces and implementations
+│   ├── database/         DatabaseConnection, DAO classes, DAO and integration tests
+│   └── model/            Application models and shared definitions
 ├── sql/
 │   └── pet_online_adoption.sql
-│
-├── README.md
-└── .gitattributes
+├── lib/
+│   └── mysql-connector-j JAR
+├── db.properties.example
+└── README.md
 ```
 
-## Current Progress
+## Database
 
-The MySQL database has been created and tested with sample data.
+The SQL script used to set up the database is located at:
 
-Completed so far:
-- Database and tables
-- Primary and foreign keys
-- Sample users and pets
-- Adoption application data
-- Messaging data
-- System settings
-- Basic SQL queries
-- GitHub repository setup
--  Database schema is completed
-- SQL file has been added to the repository
-- JDBC connection is set up and working
-- DAO classes for Users, Pets, Adoption Applications, Messages and Settings are implemented
-- Basic login functionality is working
-- DAO test files have been added and tested
-- MySQL Connector/J has been added to the project
-- Database and JDBC files have been pushed to GitHub
-- DAOs return data and report errors; validation rules added; `DaoIntegrationTest` covers DAO + service layers
-- GUI, backend and integration are currently being worked on
+```text
+sql/pet_online_adoption.sql
+```
 
-## Team
+The database is named `pet_adoption` and includes the following tables:
 
-- **Adya Jha** - Database, SQL, JDBC and Database Integration
-- **Rashi** - Java GUI / Frontend
-- **Eshani** - Backend / OOP / Business Logic
-- **Anuskha** - Integration and Testing
+| Table | Purpose |
+|---|---|
+| `Users` | Stores user account information and roles |
+| `Pets` | Stores pet details and listing information |
+| `AdoptionApplications` | Stores adoption applications and their statuses |
+| `Messages` | Stores communication between users |
+| `Settings` | Stores application settings |
+
+**Important:** The SQL script drops and recreates the `pet_adoption` database. Running it again may delete existing data. Back up any important data before executing the script.
+
+## Setup and Installation
+
+### 1. Prerequisites
+
+Install or prepare the following:
+
+- JDK 17 or later
+- MySQL Server
+- MySQL Workbench or another MySQL client
+- MySQL Connector/J
+- Git (if cloning the repository)
+
+### 2. Clone the Repository
+
+Open PowerShell and run:
+
+```powershell
+git clone https://github.com/adyajha195-cyber/online-pet-adoption-platform.git
+cd online-pet-adoption-platform
+```
+
+### 3. Set Up the Database
+
+1. Open MySQL Workbench.
+2. Open `sql/pet_online_adoption.sql`.
+3. Execute the script to create the database and its tables.
+
+Remember that the script recreates the database, so do not run it against data you need to preserve.
+
+### 4. Configure the Database Connection
+
+The password is **not** stored in the source code. Use one of these two options.
+
+**Option A - db.properties file (easiest for local work)**
+
+Copy `db.properties.example` to `db.properties` in the project root and fill in your own MySQL details:
+
+```properties
+db.url=jdbc:mysql://localhost:3306/pet_adoption
+db.user=root
+db.password=your_local_mysql_password
+```
+
+`db.properties` is listed in `.gitignore`, so it is never committed.
+
+**Option B - environment variables**
+
+Windows PowerShell:
+
+```powershell
+$env:DB_URL = "jdbc:mysql://localhost:3306/pet_adoption"
+$env:DB_USER = "root"
+$env:DB_PASSWORD = "your_local_mysql_password"
+```
+
+macOS / Linux:
+
+```bash
+export DB_PASSWORD="your_local_mysql_password"
+```
+
+Environment variables take priority over `db.properties`. If no password is configured, the application stops with a clear message instead of using a default.
+
+**Do not commit real database credentials to GitHub.**
+
+To verify the connection:
+
+```powershell
+java -cp "out;lib/*" database.DatabaseConnection
+```
+
+### 5. Check the JDBC Driver
+
+Ensure that the MySQL Connector/J `.jar` file is present in the `lib/` directory.
+
+## Compile and Run
+
+Run these commands from the project's root directory in PowerShell.
+
+### Compile the Java Files
+
+```powershell
+javac -d out -cp "lib/*" (Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+```
+
+On macOS / Linux:
+
+```bash
+javac -d out -cp "lib/*" $(find src -name '*.java')
+```
+
+### Launch the Application
+
+```powershell
+java -cp "out;lib/*" frontend.MainFrame
+```
+
+On macOS / Linux use `:` instead of `;` in the classpath: `java -cp "out:lib/*" frontend.MainFrame`
+
+Before launching the application, make sure that:
+
+- MySQL Server is running.
+- The `pet_adoption` database has been created.
+- The database credentials are configured correctly.
+- The JDBC driver is present in `lib/`.
+
+## Running Tests
+
+The project includes DAO and database integration tests.
+
+First, compile the Java source files:
+
+```powershell
+javac -d out -cp "lib/*" (Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+```
+
+Then run the DAO integration test:
+
+```powershell
+java -cp "out;lib/*" database.DaoIntegrationTest
+```
+
+Review the test output for `PASS` or `FAIL` results. On a freshly created database all checks pass (64 passed, 0 failed). On macOS / Linux use `-cp "out:lib/*"`.
+
+The integration test requires a working database connection and a correctly initialized database schema. If it fails, check the connection settings, database tables, sample data, and constraints.
+
+## Business Rules
+
+The application uses roles and status values such as:
+
+- **User roles:** Admin, Shelter, Adopter
+- **Listing statuses:** Pending, Approved, Rejected
+- **Pet statuses:** Available, Adopted
+- **Adoption application statuses:** Pending, Approved, Rejected
+- **Message statuses:** Sent, Delivered, Read
+
+The intended adoption workflow allows an adopter to apply for an approved, available pet. Duplicate applications for the same pet should be prevented.
+
+The exact enforcement of these rules depends on the current DAO and service implementations.
+
+## Security Notes
+
+- Do not commit database passwords or other secrets.
+- Use parameterized SQL statements to help prevent SQL injection.
+- Passwords should be stored as secure hashes rather than plaintext.
+- Avoid exposing raw database errors to end users.
+- Use test credentials only in local development environments.
+
+## Team Contributions
+
+| Team Member | Responsibility |
+|---|---|
+| **Adya Jha** | Database design, SQL, JDBC, DAO layer, and database integration |
+| **Rashi** | Java Swing GUI and frontend development |
+| **Eshani** | Backend development, OOP, and business logic |
+| **Anuskha** | Integration and testing |
 
 ## Academic Project
 
-This project is being developed as part of our 3rd semester academic coursework.
+Developed as part of third-semester Computer Science coursework.
+
+
+

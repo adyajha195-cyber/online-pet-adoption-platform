@@ -8,8 +8,10 @@ import frontend.utils.UITheme;
 import javax.swing.*;
 import java.awt.*;
 import java.sql.SQLException;
+import java.util.concurrent.ExecutionException;
 
 public class LoginView extends JPanel {
+    private JButton loginButton;
     private MainFrame mainFrame;
     private JTextField emailField;
     private JPasswordField passwordField;
@@ -35,7 +37,7 @@ public class LoginView extends JPanel {
         emailField = new JTextField(20);
         passwordField = new JPasswordField(20);
 
-        JButton loginButton = new JButton("Login");
+        loginButton = new JButton("Login");
         loginButton.setBackground(UITheme.PRIMARY_COLOR);
         loginButton.setForeground(Color.WHITE);
         loginButton.setFont(UITheme.BUTTON_FONT);
@@ -63,27 +65,43 @@ public class LoginView extends JPanel {
             return;
         }
 
-        try {
-            // Validate credentials against DB
-            User user = loginDAO.login(email, password);
-
-            // ---> HERE IS THE EXACT BLOCK <---
-            if (user != null) {
-                JOptionPane.showMessageDialog(this, "Login Successful! Welcome " + user.getName() + ".");
-                
-                if ("ADMIN".equalsIgnoreCase(user.getRole()) || "SHELTER".equalsIgnoreCase(user.getRole())) {
-                    mainFrame.showScreen("ADMIN_DASHBOARD");
-                } else {
-                    // Pass the logged-in user to the dashboard view
-                    mainFrame.getUserDashboardView().setCurrentUser(user);
-                    mainFrame.showScreen("USER_DASHBOARD");
-                }
-            } else {
-                JOptionPane.showMessageDialog(this, "Invalid email or password.", "Login Failed", JOptionPane.ERROR_MESSAGE);
+        // Run the database query on a background thread so the window never freezes.
+        loginButton.setEnabled(false);
+        new SwingWorker<User, Void>() {
+            @Override
+            protected User doInBackground() throws SQLException {
+                return loginDAO.login(email, password);
             }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
+
+            @Override
+            protected void done() {
+                loginButton.setEnabled(true);
+                try {
+                    onLoginResult(get());
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ex) {
+                    JOptionPane.showMessageDialog(LoginView.this,
+                        "Could not log in: " + ex.getCause().getMessage(),
+                        "Database Error", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        }.execute();
+    }
+
+    private void onLoginResult(User user) {
+        if (user != null) {
+            JOptionPane.showMessageDialog(this, "Login Successful! Welcome " + user.getName() + ".");
+
+            if ("ADMIN".equalsIgnoreCase(user.getRole()) || "SHELTER".equalsIgnoreCase(user.getRole())) {
+                mainFrame.showScreen("ADMIN_DASHBOARD");
+            } else {
+                // Pass the logged-in user to the dashboard view
+                mainFrame.getUserDashboardView().setCurrentUser(user);
+                mainFrame.showScreen("USER_DASHBOARD");
+            }
+        } else {
+            JOptionPane.showMessageDialog(this, "Invalid email or password.", "Login Failed", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
