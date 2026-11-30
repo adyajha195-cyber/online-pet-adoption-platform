@@ -2,16 +2,17 @@ package frontend.views;
 
 import database.AdoptionApplicationDAO;
 import model.Pet;
+import frontend.utils.DbTask;
 import frontend.utils.UITheme;
 
 import javax.swing.*;
 import java.awt.*;
-import java.sql.SQLException;
 
 public class ApplicationFormDialog extends JDialog {
     private Pet pet;
     private int userId;
     private JTextArea reasonArea;
+    private JButton submitButton;
     private AdoptionApplicationDAO applicationDAO;
 
     public ApplicationFormDialog(Frame owner, Pet pet, int userId) {
@@ -52,7 +53,7 @@ public class ApplicationFormDialog extends JDialog {
 
         // Action Buttons
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton submitButton = new JButton("Submit Application");
+        submitButton = new JButton("Submit Application");
         submitButton.setBackground(UITheme.SECONDARY_COLOR);
         submitButton.setForeground(Color.WHITE);
         submitButton.setFont(UITheme.BUTTON_FONT);
@@ -77,19 +78,19 @@ public class ApplicationFormDialog extends JDialog {
             return;
         }
 
-        try {
-            // Calls addApplication which returns the generated app ID (> 0) or -1 on failure
-            int appId = applicationDAO.addApplication(userId, pet.getPetId(), reason);
-
-            if (appId != -1) {
-                JOptionPane.showMessageDialog(this, "Application submitted successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
-                dispose();
-            } else {
-                JOptionPane.showMessageDialog(this, "Failed to submit application.", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
-        }
+        // Disable the button while saving so a double-click cannot create two applications.
+        submitButton.setEnabled(false);
+        DbTask.run(this, "Could not submit your application.",
+            () -> applicationDAO.addApplication(userId, pet.getPetId(), reason),
+            appId -> {
+                // addApplication returns the generated application ID (> 0) or -1 on failure
+                if (appId != -1) {
+                    JOptionPane.showMessageDialog(this, "Application submitted successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+                    dispose();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Failed to submit application.", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            },
+            () -> submitButton.setEnabled(true));
     }
 }

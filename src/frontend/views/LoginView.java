@@ -3,12 +3,11 @@ package frontend.views;
 import database.LoginDAO;
 import model.User;
 import frontend.MainFrame;
+import frontend.utils.DbTask;
 import frontend.utils.UITheme;
 
 import javax.swing.*;
 import java.awt.*;
-import java.sql.SQLException;
-import java.util.concurrent.ExecutionException;
 
 public class LoginView extends JPanel {
     private JButton loginButton;
@@ -67,26 +66,10 @@ public class LoginView extends JPanel {
 
         // Run the database query on a background thread so the window never freezes.
         loginButton.setEnabled(false);
-        new SwingWorker<User, Void>() {
-            @Override
-            protected User doInBackground() throws SQLException {
-                return loginDAO.login(email, password);
-            }
-
-            @Override
-            protected void done() {
-                loginButton.setEnabled(true);
-                try {
-                    onLoginResult(get());
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                } catch (ExecutionException ex) {
-                    JOptionPane.showMessageDialog(LoginView.this,
-                        "Could not log in: " + ex.getCause().getMessage(),
-                        "Database Error", JOptionPane.ERROR_MESSAGE);
-                }
-            }
-        }.execute();
+        DbTask.run(this, "Could not log in.",
+            () -> loginDAO.login(email, password),
+            this::onLoginResult,
+            () -> loginButton.setEnabled(true));
     }
 
     private void onLoginResult(User user) {

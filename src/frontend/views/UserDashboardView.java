@@ -5,11 +5,11 @@ import model.Pet;
 import model.User;
 import frontend.MainFrame;
 import frontend.components.PetCard;
+import frontend.utils.DbTask;
 import frontend.utils.UITheme;
 
 import javax.swing.*;
 import java.awt.*;
-import java.sql.SQLException;
 import java.util.List;
 
 public class UserDashboardView extends JPanel {
@@ -61,25 +61,33 @@ public class UserDashboardView extends JPanel {
     }
 
     public void loadPets() {
+        // Show a placeholder straight away, then fetch the pets on a background thread.
+        petGridPanel.removeAll();
+        petGridPanel.setLayout(new BorderLayout());
+        JLabel loadingLabel = new JLabel("Loading pets...", SwingConstants.CENTER);
+        loadingLabel.setFont(UITheme.BODY_FONT);
+        petGridPanel.add(loadingLabel, BorderLayout.CENTER);
+        petGridPanel.revalidate();
+        petGridPanel.repaint();
+
+        DbTask.run(this, "Could not load the list of pets.",
+            petDAO::getAvailablePets,
+            this::showPets);
+    }
+
+    private void showPets(List<Pet> petList) {
         petGridPanel.removeAll();
 
-        try {
-            List<Pet> petList = petDAO.getAvailablePets();
-
-            if (petList == null || petList.isEmpty()) {
-                JLabel emptyLabel = new JLabel("No pets available for adoption right now.", SwingConstants.CENTER);
-                emptyLabel.setFont(UITheme.BODY_FONT);
-                petGridPanel.setLayout(new BorderLayout());
-                petGridPanel.add(emptyLabel, BorderLayout.CENTER);
-            } else {
-                petGridPanel.setLayout(new GridLayout(0, 3, 20, 20));
-                for (Pet pet : petList) {
-                    petGridPanel.add(new PetCard(pet, () -> openAdoptionDialog(pet)));
-                }
+        if (petList == null || petList.isEmpty()) {
+            JLabel emptyLabel = new JLabel("No pets available for adoption right now.", SwingConstants.CENTER);
+            emptyLabel.setFont(UITheme.BODY_FONT);
+            petGridPanel.setLayout(new BorderLayout());
+            petGridPanel.add(emptyLabel, BorderLayout.CENTER);
+        } else {
+            petGridPanel.setLayout(new GridLayout(0, 3, 20, 20));
+            for (Pet pet : petList) {
+                petGridPanel.add(new PetCard(pet, () -> openAdoptionDialog(pet)));
             }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Error fetching pets: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
         }
 
         petGridPanel.revalidate();

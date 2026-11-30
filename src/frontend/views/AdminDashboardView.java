@@ -5,13 +5,12 @@ import database.PetDAO;
 import model.AdoptionApplication;
 import model.Pet;
 import frontend.MainFrame;
+import frontend.utils.DbTask;
 import frontend.utils.UITheme;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
-import java.sql.SQLException;
-import java.util.List;
 
 public class AdminDashboardView extends JPanel {
     private PetDAO petDAO;
@@ -144,43 +143,39 @@ public class AdminDashboardView extends JPanel {
     }
 
     private void loadAllPets() {
-        petsTableModel.setRowCount(0);
-        try {
-            List<Pet> pets = petDAO.getAllPets();
-            for (Pet pet : pets) {
-                petsTableModel.addRow(new Object[]{
-                    pet.getPetId(),
-                    pet.getName(),
-                    pet.getType(),
-                    pet.getBreed(),
-                    pet.getAge(),
-                    pet.getListingStatus(),
-                    pet.getPetStatus()
-                });
-            }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Error loading pets: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
-        }
+        DbTask.run(this, "Could not load the pets.",
+            petDAO::getAllPets,
+            pets -> {
+                petsTableModel.setRowCount(0);
+                for (Pet pet : pets) {
+                    petsTableModel.addRow(new Object[]{
+                        pet.getPetId(),
+                        pet.getName(),
+                        pet.getType(),
+                        pet.getBreed(),
+                        pet.getAge(),
+                        pet.getListingStatus(),
+                        pet.getPetStatus()
+                    });
+                }
+            });
     }
 
     private void loadAllApplications() {
-        applicationsTableModel.setRowCount(0);
-        try {
-            List<AdoptionApplication> apps = applicationDAO.getAllApplications(); 
-            for (AdoptionApplication app : apps) {
-                applicationsTableModel.addRow(new Object[]{
-                    app.getApplicationId(),
-                    app.getAdopterId(),          // Replaced getUserId()
-                    app.getPetId(),
-                    app.getApplicationDetails(), // Replaced getReason()
-                    app.getStatus()
-                });
-            }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Error loading applications: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
-        }
+        DbTask.run(this, "Could not load the applications.",
+            applicationDAO::getAllApplications,
+            apps -> {
+                applicationsTableModel.setRowCount(0);
+                for (AdoptionApplication app : apps) {
+                    applicationsTableModel.addRow(new Object[]{
+                        app.getApplicationId(),
+                        app.getAdopterId(),
+                        app.getPetId(),
+                        app.getApplicationDetails(),
+                        app.getStatus()
+                    });
+                }
+            });
     }
 
     private void updateSelectedPetListingStatus(String newStatus) {
@@ -192,18 +187,16 @@ public class AdminDashboardView extends JPanel {
 
         int petId = (int) petsTableModel.getValueAt(selectedRow, 0);
 
-        try {
-            boolean success = petDAO.updatePetListingStatus(petId, newStatus);
-            if (success) {
-                JOptionPane.showMessageDialog(this, "Listing status updated to: " + newStatus, "Success", JOptionPane.INFORMATION_MESSAGE);
-                loadAllPets();
-            } else {
-                JOptionPane.showMessageDialog(this, "Failed to update listing status.", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
-        }
+        DbTask.run(this, "Could not update the listing status.",
+            () -> petDAO.updatePetListingStatus(petId, newStatus),
+            success -> {
+                if (success) {
+                    JOptionPane.showMessageDialog(this, "Listing status updated to: " + newStatus, "Success", JOptionPane.INFORMATION_MESSAGE);
+                    loadAllPets();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Failed to update listing status.", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            });
     }
 
     private void updateSelectedApplicationStatus(String newStatus) {
@@ -215,17 +208,15 @@ public class AdminDashboardView extends JPanel {
 
         int appId = (int) applicationsTableModel.getValueAt(selectedRow, 0);
 
-        try {
-            boolean success = applicationDAO.updateApplicationStatus(appId, newStatus);
-            if (success) {
-                JOptionPane.showMessageDialog(this, "Application status updated to: " + newStatus, "Success", JOptionPane.INFORMATION_MESSAGE);
-                loadAllApplications();
-            } else {
-                JOptionPane.showMessageDialog(this, "Failed to update application status.", "Error", JOptionPane.ERROR_MESSAGE);
-            }
-        } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-            ex.printStackTrace();
-        }
+        DbTask.run(this, "Could not update the application status.",
+            () -> applicationDAO.updateApplicationStatus(appId, newStatus),
+            success -> {
+                if (success) {
+                    JOptionPane.showMessageDialog(this, "Application status updated to: " + newStatus, "Success", JOptionPane.INFORMATION_MESSAGE);
+                    loadAllApplications();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Failed to update application status.", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            });
     }
 }
